@@ -15,23 +15,28 @@ def index(request):
     budget = request.GET.get('budget', '').strip()
     
     # Filter destinations if search parameters exist
-    if city or budget:
+    budget_amount = None
+    if budget:
+        try:
+            budget_amount = int(budget)
+            if budget_amount <= 0:
+                budget_amount = None
+        except ValueError:
+            budget_amount = None
+
+    if city or budget_amount is not None:
         if city:
             dests = dests.filter(
-                Q(name__icontains=city) | 
+                Q(name__icontains=city) |
                 Q(desc__icontains=city)
             )
-        if budget:
-            try:
-                budget_amount = int(budget)
-                dests = dests.filter(price__lte=budget_amount)
-            except ValueError:
-                pass
+        if budget_amount is not None:
+            dests = dests.filter(price__lte=budget_amount)
         
         context = {
             'dests': dests,
             'search_city': city,
-            'search_budget': budget,
+            'search_budget': budget_amount if budget_amount is not None else budget,
             'has_search': True
         }
     else:
